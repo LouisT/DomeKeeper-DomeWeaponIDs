@@ -15,7 +15,9 @@
 [/list]
 
 [h2]Play together[/h2]
-Enable the mod on a mod-enabled build of Dome Keeper and take a weapon station. Unoccupied weapons keep their normal appearance. Open [b]Dome Weapon IDs[/b] in the pause menu to customize colors, reset the palette, or hide tags while keeping colors. The mod does not change damage, controls, or upgrades."
+Enable the mod on a mod-enabled build of Dome Keeper and take a weapon station. Unoccupied weapons keep their normal appearance. Open [b]Dome Weapon IDs[/b] in the pause menu to customize colors, reset the palette, or hide tags while keeping colors. The mod does not change damage, controls, or upgrades.
+
+GitHub: https://github.com/LouisT/DomeKeeper-DomeWeaponIDs"
     "visibility"      "2"
     "contentfolder"   "@CONTENT@"
     "previewfile"     "@PREVIEW@"
