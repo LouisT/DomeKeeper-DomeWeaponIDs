@@ -2,6 +2,10 @@
 
 See who’s controlling the dome weapons in co-op. Every occupied weapon shows a compact keeper portrait, or a short player name if there’s no portrait.
 
+![Dome Weapon IDs gameplay preview showing cyan and amber lasers with keeper tags](workshop/preview.png)
+
+[View Dome Weapon IDs on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3851600925)
+
 ## Play
 
 Enable Dome Weapon IDs in a mod-enabled build of Dome Keeper. In co-op, enter a weapon station to see its operator cue. Unoccupied weapons keep their usual appearance. The mod doesn’t unlock a second weapon or change controls, damage, or upgrades.
@@ -35,4 +39,4 @@ Use `WEAPON=laser` (default), `sword`, `tesla`, `artillery`, or `turrets`. Previ
 
 ## Steam Workshop
 
-`make prepare MOD=DomeKeeper-DomeWeaponIDs` stages the ZIP, preview image and listing in `dist/workshop/`. Inspect those files before publishing. The 512 × 512 preview is in `workshop/preview.png`. The listing is private and has no assigned Workshop ID.
+`make prepare MOD=DomeKeeper-DomeWeaponIDs` stages the ZIP, preview image and listing in `dist/workshop/`. Inspect those files before publishing. The 512 × 512 preview is in `workshop/preview.png`. The Workshop configuration targets item `3851600925`.
