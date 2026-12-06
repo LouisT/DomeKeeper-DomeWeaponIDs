@@ -62,11 +62,31 @@ func _add_pause_entry(menu: CanvasLayer) -> void:
 	options.get_parent().move_child(entry, options.get_index() + 1)
 	Style.init(entry)
 	entry.pressed.connect(_open_options.bind(menu, entry))
+	var sync := _sync_pause_entry.bind(menu, entry, options)
+	Keepers.keepers_changed.connect(sync)
+	# Drop the roster listener when its pause menu goes away
+	entry.tree_exiting.connect(func(): Keepers.keepers_changed.disconnect(sync), CONNECT_ONE_SHOT)
+	sync.call()
+
+
+# Keep the settings entry available only while there is more than one active keeper
+func _sync_pause_entry(menu: CanvasLayer, entry: Button, options: Button) -> void:
+	var available := Keepers.isMultiplayer()
+	if entry.visible == available:
+		return
+	if not available and entry.has_focus():
+		InputSystem.grabFocus(options)
+	entry.disabled = not available
+	entry.visible = available
+	if not available:
+		var panel := menu.get_node_or_null("DomeWeaponIDsOptions") as OptionsPanel
+		if panel != null:
+			panel.closed.emit()
 
 
 # Open the local settings panel and give it focus through the game's popup stack
 func _open_options(menu: CanvasLayer, entry: Button) -> void:
-	if menu.has_node("DomeWeaponIDsOptions"):
+	if not Keepers.isMultiplayer() or entry.disabled or menu.has_node("DomeWeaponIDsOptions"):
 		return
 	var panel := OptionsPanel.new()
 	panel.name = "DomeWeaponIDsOptions"
@@ -96,7 +116,7 @@ func _open_options(menu: CanvasLayer, entry: Button) -> void:
 		panel.hide()
 		panel.queue_free()
 		native_menu.show()
-		InputSystem.grabFocus(entry)
+		InputSystem.grabFocus(entry if not entry.disabled else native_menu.get_node("VBoxContainer/ButtonOptions"))
 	)
 	# Let the color picker handle Back without also closing the parent popup
 	panel.picker_visibility_changed.connect(func(open: bool): input.canClose = not open)

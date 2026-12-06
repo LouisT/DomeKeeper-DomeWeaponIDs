@@ -10,7 +10,7 @@ See who’s controlling the dome weapons in co-op. Every occupied weapon shows a
 
 Enable Dome Weapon IDs in a mod-enabled build of Dome Keeper. In co-op, enter a weapon station to see its operator cue. Unoccupied weapons keep their usual appearance. The mod doesn’t unlock a second weapon or change controls, damage, or upgrades.
 
-Open **Pause → Dome Weapon IDs** to turn the mod visuals on or off for your game. Uncheck **Show player tags** to hide portraits and name tags without turning off colors. The panel lists each connected player’s name and weapon color. Click a swatch to change that player slot’s color; **Reset colors** restores the original palette. Tag visibility and color choices are saved on your client and don’t affect anyone else.
+When another keeper is playing with you, open **Pause → Dome Weapon IDs** to turn the mod visuals on or off for your game. The menu item is hidden when you play alone. Uncheck **Show player tags** to hide portraits and name tags without turning off colors. The panel lists each connected player’s name and weapon color. Click a swatch to change that player slot’s color; **Reset colors** restores the original palette. Tag visibility and color choices are saved on your client and don’t affect anyone else.
 
 | Dome weapon | What to look for |
 | --- | --- |

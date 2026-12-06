@@ -175,6 +175,10 @@ func _check_mod() -> void:
 
 # Exercise the pause panel, live roster, local toggles and custom color persistence
 func _check_options(keeper: Keeper, weapon: String, left: PrimaryWeapon, right: PrimaryWeapon, mod_id: String) -> bool:
+	# Simulate an active roster change without despawning the keeper or modifying the lobby fixture
+	var active_keepers := Keepers.all.keepers.duplicate()
+	var other := Keepers.getKeeper("player2")
+	Keepers.all.keepers.erase(other)
 	Level.stage.openPauseMenu(keeper)
 	await _settle()
 	var menu: CanvasLayer
@@ -182,10 +186,14 @@ func _check_options(keeper: Keeper, weapon: String, left: PrimaryWeapon, right: 
 		if layer.scene_file_path == "res://content/pause/PauseMenu.tscn":
 			menu = layer
 			break
-	if not is_instance_valid(menu):
-		return false
-	var entry := menu.get_node_or_null("MenuPanel/VBoxContainer/DomeWeaponIDsButton") as Button
-	if entry == null:
+	var entry := menu.get_node_or_null("MenuPanel/VBoxContainer/DomeWeaponIDsButton") as Button if is_instance_valid(menu) else null
+	var hidden_in_solo := entry != null and not entry.visible and entry.disabled
+	if entry != null:
+		entry.pressed.emit()
+	var blocked_in_solo := is_instance_valid(menu) and not menu.has_node("DomeWeaponIDsOptions")
+	Keepers.all.keepers.assign(active_keepers)
+	Keepers.keepers_changed.emit()
+	if not hidden_in_solo or not blocked_in_solo or not entry.is_visible_in_tree() or entry.disabled:
 		return false
 	entry.pressed.emit()
 	await _settle()
@@ -299,7 +307,19 @@ func _check_options(keeper: Keeper, weapon: String, left: PrimaryWeapon, right: 
 		return false
 	done.pressed.emit()
 	await _settle()
-	return not menu.has_node("DomeWeaponIDsOptions") and entry.is_visible_in_tree()
+	if menu.has_node("DomeWeaponIDsOptions") or not entry.is_visible_in_tree():
+		return false
+	# Losing the last co-op partner closes the panel and disables the entry without reopening the pause menu
+	entry.pressed.emit()
+	await _settle()
+	var opened := menu.has_node("DomeWeaponIDsOptions")
+	Keepers.all.keepers.erase(other)
+	Keepers.keepers_changed.emit()
+	await _settle()
+	var closed_for_solo := not menu.has_node("DomeWeaponIDsOptions") and not entry.visible and entry.disabled
+	Keepers.all.keepers.assign(active_keepers)
+	Keepers.keepers_changed.emit()
+	return opened and closed_for_solo and entry.is_visible_in_tree() and not entry.disabled
 
 
 # Verify the swatch uses a literal color and the label shows the same hex code
