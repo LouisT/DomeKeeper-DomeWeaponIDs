@@ -1,7 +1,7 @@
 {
     "name": "DomeWeaponIDs",
     "namespace": "LouisT",
-    "version_number": "0.1.0",
+    "version_number": "0.1.1",
     "description": "Identify operators across all dome weapons with keeper tags and customizable player colors.",
     "website_url": "https://github.com/LouisT/DomeKeeper-DomeWeaponIDs",
     "dependencies": [],
