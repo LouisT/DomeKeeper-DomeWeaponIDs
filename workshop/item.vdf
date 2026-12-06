@@ -1,0 +1,23 @@
+"workshopitem"
+{
+    "appid"           "1637320"
+    "publishedfileid" "3851600925"
+    "title"           "Dome Weapon IDs"
+    "description"     "See who's controlling the dome weapons in co-op. Every occupied weapon gets a compact keeper portrait, or a short player name if no portrait is available.
+
+[h2]Know who's in control[/h2]
+[list]
+[*][b]Laser[/b] colors the beam, aiming line, and beam effects and shows a compact keeper tag.
+[*][b]Sword[/b] colors the blade and mount and shows a keeper tag beside the hilt.
+[*][b]Tesla[/b] colors the rings and active aiming reticle, with a keeper tag centered in the aiming circle. The dome rings separate slightly when both stations are occupied so you can see both colors.
+[*][b]Artillery[/b] colors the gun guide and mortar trajectory and shows a small keeper portrait that follows the barrel.
+[*][b]Turrets[/b] show a small badge for the station operator, not for each automatic turret.
+[/list]
+
+[h2]Play together[/h2]
+Enable the mod on a mod-enabled build of Dome Keeper and take a weapon station. Unoccupied weapons keep their normal appearance. Open [b]Dome Weapon IDs[/b] in the pause menu to customize colors, reset the palette, or hide tags while keeping colors. The mod does not change damage, controls, or upgrades."
+    "visibility"      "2"
+    "contentfolder"   "@CONTENT@"
+    "previewfile"     "@PREVIEW@"
+    "changenote"      "@CHANGE_NOTE@"
+}
