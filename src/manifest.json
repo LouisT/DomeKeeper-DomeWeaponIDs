@@ -1,8 +1,8 @@
 {
     "name": "DomeWeaponIDs",
     "namespace": "LouisT",
-    "version_number": "0.1.1",
-    "description": "Identify operators across all dome weapons with keeper tags and customizable player colors.",
+    "version_number": "0.2.0",
+    "description": "Match Keeper suits and dome weapons in solo and co-op. Share player colors and show weapon portraits in multiplayer.",
     "website_url": "https://github.com/LouisT/DomeKeeper-DomeWeaponIDs",
     "dependencies": [],
     "extra": {

@@ -3,7 +3,7 @@
     "appid"           "1637320"
     "publishedfileid" "3851600925"
     "title"           "Dome Weapon IDs"
-    "description"     "See who's controlling the dome weapons in co-op. Every occupied weapon gets a compact keeper portrait, or a short player name if no portrait is available.
+    "description"     "Choose a matching color for your Keeper and dome weapon in solo or co-op. Your color follows you when you swap stations. Solo weapons show only the color. In multiplayer, weapons also show the operator's portrait or a short name if no portrait is available.
 
 [h2]Know who's in control[/h2]
 [list]
@@ -14,8 +14,14 @@
 [*][b]Turrets[/b] show a small badge for the station operator, not for each automatic turret.
 [/list]
 
-[h2]Play together[/h2]
-Enable the mod on a mod-enabled build of Dome Keeper and take a weapon station. Unoccupied weapons keep their normal appearance. Open [b]Dome Weapon IDs[/b] in the pause menu to customize colors, reset the palette, or hide tags while keeping colors. The mod does not change damage, controls, or upgrades.
+[h2]Choose your color[/h2]
+Open [b]Dome Weapon IDs[/b] in the pause menu and select the swatch beside your name. Choose from 24 presets with a mouse, keyboard or controller. A check mark and outline show the selected preset. Turn on [b]Use full color picker[/b] for a custom shade.
+
+Player 1 starts with Hot Pink and Player 2 starts with Blue. Colors used by another active Keeper are unavailable in both pickers. Your solo color carries over when you host co-op. Resetting it in solo leaves your other saved colors intact.
+
+In co-op, use the same mod version on every machine. Everyone sees the shared colors, including players who join later. The host can edit or reset all colors. Other players can change or reset only their own.
+
+You can keep the original Keeper suits or hide player tags on your screen. Unoccupied weapons keep their normal appearance. The mod does not change damage, controls, or upgrades.
 
 GitHub: https://github.com/LouisT/DomeKeeper-DomeWeaponIDs"
     "visibility"      "2"

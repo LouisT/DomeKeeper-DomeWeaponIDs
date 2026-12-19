@@ -2,10 +2,13 @@ extends RefCounted
 
 # Index colors by stable lobby slot rather than local device or multiplayer peer
 const PLAYER_COLORS: Array[Color] = [
-	Color("#47e6ff"), Color("#ffaf4a"), Color("#da8aff"), Color("#95ef60"),
-	Color("#ff6d92"), Color("#7ca2ff"), Color("#ffe96c"), Color("#41e5ac"),
+	Color("#ff69b4"), Color("#7ca2ff"), Color("#da8aff"), Color("#95ef60"),
+	Color("#47e6ff"), Color("#ffaf4a"), Color("#ffe96c"), Color("#41e5ac"),
 ]
 const TINT: StringName = &"dome_weapon_ids_tint"
+const KEEPER_SHADER := preload("keeper_colors.gdshader")
+const KEEPER_SUIT := preload("keeper_suit.gdshaderinc")
+const WATER_OUTPUT := "COLOR.rgb = mix(output, water_output, water_strength);"
 const BEAM_OUTPUT := "COLOR.rgba = output;"
 const PALETTE_OUTPUT := "COLOR = output * modulate;"
 const TESLA_OUTPUT := "COLOR = output;"
@@ -15,6 +18,9 @@ const TESLA_RETICLE_OUTPUT := "COLOR = vec4(texture(palette, vec2(start_r + inpu
 const ADDITIVE_AIM_SHADER := preload("additive_aim.gdshader")
 var _shaders: Dictionary = {}
 var _custom_colors: Dictionary = {}
+var _keeper_materials: Dictionary = {}
+var _water_shader: Shader
+var _black_aim_shader: Shader
 
 
 # Decode a supported lobby slot from a keeper ID or return zero
@@ -32,34 +38,123 @@ static func player_color(player_id: String) -> Color:
 	return PLAYER_COLORS[slot - 1] if slot != 0 else Color.TRANSPARENT
 
 
-# Return the local override or default color for a valid slot
+# Return the shared override or default color for a valid slot
 func color_for_slot(slot: int) -> Color:
 	if slot < 1 or slot > PLAYER_COLORS.size():
 		return Color.TRANSPARENT
 	return _custom_colors.get(slot, PLAYER_COLORS[slot - 1])
 
 
-# Normalize and store an opaque slot override only when the visible color changes
+# Compare and save colors at the same opaque RGB precision as the hex readout
+static func normalize_color(value: Color) -> Color:
+	if not is_finite(value.r) or not is_finite(value.g) or not is_finite(value.b):
+		return Color.TRANSPARENT
+	return Color.from_string(Color(clampf(value.r, 0, 1), clampf(value.g, 0, 1),
+		clampf(value.b, 0, 1)).to_html(false), Color.TRANSPARENT)
+
+
+# Store an opaque slot override only when the visible color changes
 func set_slot_color(slot: int, value: Color) -> bool:
-	# Reject invalid slots and nonfinite colors before quantizing to opaque eight-bit RGB
-	if slot < 1 or slot > PLAYER_COLORS.size() \
-			or not is_finite(value.r) or not is_finite(value.g) or not is_finite(value.b):
+	if slot < 1 or slot > PLAYER_COLORS.size():
 		return false
-	var color := Color.from_string(Color(clampf(value.r, 0, 1), clampf(value.g, 0, 1),
-		clampf(value.b, 0, 1)).to_html(false), PLAYER_COLORS[slot - 1])
-	if color_for_slot(slot) == color:
+	var color := normalize_color(value)
+	if color == Color.TRANSPARENT or color_for_slot(slot) == color:
 		return false
 	# Store only overrides so choosing a default removes the custom entry
 	if color == PLAYER_COLORS[slot - 1]:
 		_custom_colors.erase(slot)
 	else:
 		_custom_colors[slot] = color
+	# Refresh the shared suit and portrait material without replacing it
+	if _keeper_materials.has(slot):
+		_keeper_materials[slot].set_shader_parameter(TINT, color)
 	return true
 
 
-# Clear all local overrides to restore the default palette
+# Preserve existing choices and give conflicting joiners an unused default color
+func resolve_conflicts(slots: Array[int]) -> bool:
+	var taken := {}
+	var conflicts: Array[int] = []
+	# Reserve every distinct color first so a fallback cannot displace another Keeper
+	for slot in slots:
+		var color := color_for_slot(slot)
+		if taken.has(color):
+			conflicts.append(slot)
+		taken[color] = true
+	for slot in conflicts:
+		var replacement := PLAYER_COLORS[slot - 1]
+		if taken.has(replacement):
+			for candidate in PLAYER_COLORS:
+				if not taken.has(candidate):
+					replacement = candidate
+					break
+		set_slot_color(slot, replacement)
+		taken[replacement] = true
+	return not conflicts.is_empty()
+
+
+# Reset each override through the setter so existing materials update too
 func reset_colors() -> void:
-	_custom_colors.clear()
+	for slot in _custom_colors.keys():
+		set_slot_color(slot, PLAYER_COLORS[slot - 1])
+
+
+# Build a complete palette in lobby slot order for network updates
+func snapshot() -> PackedColorArray:
+	var colors := PackedColorArray(PLAYER_COLORS)
+	for slot: int in _custom_colors:
+		colors[slot - 1] = _custom_colors[slot]
+	return colors
+
+
+# Apply a full palette and report whether any slot changed
+func apply_snapshot(colors: PackedColorArray) -> bool:
+	if colors.size() != PLAYER_COLORS.size():
+		return false
+	# Validate every color before changing any slot to avoid partial updates
+	for color in colors:
+		if not is_finite(color.r) or not is_finite(color.g) or not is_finite(color.b):
+			return false
+	var changed := false
+	# Shift array indices to one-based player slots and process every change
+	for i in colors.size():
+		if set_slot_color(i + 1, colors[i]):
+			changed = true
+	return changed
+
+
+# Share one material per slot between the Keeper and its station portrait
+func keeper_material(slot: int, texture: Texture2D) -> ShaderMaterial:
+	if not _keeper_materials.has(slot):
+		var material := ShaderMaterial.new()
+		material.shader = KEEPER_SHADER
+		material.set_shader_parameter(TINT, color_for_slot(slot))
+		_keeper_materials[slot] = material
+	var result: ShaderMaterial = _keeper_materials[slot]
+	# Refresh the cached material when the world palette changes
+	if result.get_shader_parameter("palette") != texture:
+		result.set_shader_parameter("palette", texture)
+	return result
+
+
+# Give the artillery portrait a private material before the water animation starts
+func prepare_station_sprite(sprite: AnimatedSprite2D) -> void:
+	var original := sprite.material as ShaderMaterial
+	# Skip patched shaders and shaders without the expected water blend
+	if original == null or original.shader == null or original.shader == _water_shader \
+			or not original.shader.code.contains("void fragment()") or not original.shader.code.contains(WATER_OUTPUT):
+		return
+	if _water_shader == null:
+		_water_shader = Shader.new()
+		# Recolor the suit before mixing in the water so submersion still affects it
+		_water_shader.code = original.shader.code.replace("void fragment()", KEEPER_SUIT.code + "\nvoid fragment()") \
+			.replace(WATER_OUTPUT, "output = suit_color(texture(TEXTURE, UV).rb, output);\n" + WATER_OUTPUT)
+	sprite.material = _with_shader(original, _water_shader, false)
+
+
+# Identify station materials that already include the suit and water effects
+func is_water_material(material: Material) -> bool:
+	return _water_shader != null and material is ShaderMaterial and material.shader == _water_shader
 
 
 # Check whether a canvas item has a recognized or previously patched shader
@@ -67,6 +162,7 @@ func supports(item: CanvasItem) -> bool:
 	if item == null or not item.material is ShaderMaterial:
 		return false
 	var shader := (item.material as ShaderMaterial).shader
+	# Accept both cached variants and stock shaders with a known output
 	return shader != null and (shader in _shaders.values() or not _output_for(shader.code).is_empty())
 
 
@@ -86,6 +182,13 @@ func apply(item: CanvasItem, color: Color, material_is_private := false) -> void
 	var shader := _tint_shader(original.shader)
 	if shader == null:
 		return
+	var own_material := _with_shader(original, shader, material_is_private)
+	own_material.set_shader_parameter(TINT, color)
+	item.material = own_material
+
+
+# Swap the shader while preserving the game's textures and animation settings
+func _with_shader(original: ShaderMaterial, shader: Shader, material_is_private: bool) -> ShaderMaterial:
 	# Capture stock uniform values before swapping shaders so textures and animation settings survive
 	var parameters := {}
 	for uniform in original.shader.get_shader_uniform_list():
@@ -98,25 +201,38 @@ func apply(item: CanvasItem, color: Color, material_is_private := false) -> void
 	own_material.shader = shader
 	for name in parameters:
 		own_material.set_shader_parameter(name, parameters[name])
-	own_material.set_shader_parameter(TINT, color)
-	item.material = own_material
+	return own_material
 
 
-# Tint either artillery guide while retaining its original blend behavior
+# Use alpha blending for black because adding zero RGB leaves the background unchanged
+func _guide_shader(color: Color) -> Shader:
+	if color != Color.BLACK:
+		return ADDITIVE_AIM_SHADER
+	if _black_aim_shader == null:
+		_black_aim_shader = Shader.new()
+		_black_aim_shader.code = ADDITIVE_AIM_SHADER.code.replace("blend_add", "blend_mix")
+	return _black_aim_shader
+
+
+# Tint the artillery guides and restore additive blending when black is cleared
 func apply_aim_line(line: Line2D, color: Color) -> void:
 	if line == null:
 		return
 	# Replace only a stock additive guide and leave unsupported material modes untouched
 	if line.material is CanvasItemMaterial:
 		var original := line.material as CanvasItemMaterial
+		# Skip transparent tints and blend or lighting modes the replacement cannot reproduce
 		if color.a == 0.0 or original.blend_mode != CanvasItemMaterial.BLEND_MODE_ADD \
 				or original.light_mode != CanvasItemMaterial.LIGHT_MODE_NORMAL:
 			return
 		var material := ShaderMaterial.new()
-		material.shader = ADDITIVE_AIM_SHADER
+		material.shader = _guide_shader(color)
 		material.set_shader_parameter(TINT, color)
 		line.material = material
-	elif line.material is ShaderMaterial and line.material.shader == ADDITIVE_AIM_SHADER:
+	# Reuse the patched guide when a new player takes the controls
+	elif line.material is ShaderMaterial and line.material.shader != null \
+			and (line.material.shader == ADDITIVE_AIM_SHADER or line.material.shader == _black_aim_shader):
+		line.material.shader = _guide_shader(color)
 		line.material.set_shader_parameter(TINT, color)
 	else:
 		apply(line, color)

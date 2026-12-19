@@ -1,6 +1,6 @@
 # Dome Weapon IDs
 
-See who’s controlling the dome weapons in co-op. Every occupied weapon shows a compact keeper portrait, or a short player name if there’s no portrait.
+In solo and co-op, each Keeper wears the same color as the dome weapon they control. Solo weapons show only the color. In multiplayer, occupied weapons also show a matching portrait or a short player name if there’s no portrait.
 
 ![Dome Weapon IDs gameplay preview showing cyan and amber lasers with keeper tags](workshop/preview.png)
 
@@ -8,9 +8,25 @@ See who’s controlling the dome weapons in co-op. Every occupied weapon shows a
 
 ## Play
 
-Enable Dome Weapon IDs in a mod-enabled build of Dome Keeper. In co-op, enter a weapon station to see its operator cue. Unoccupied weapons keep their usual appearance. The mod doesn’t unlock a second weapon or change controls, damage, or upgrades.
+Enable Dome Weapon IDs in a mod-enabled build of Dome Keeper. Enter a weapon station to see your matching color. Unoccupied weapons keep their usual appearance. The mod doesn’t unlock a second weapon or change controls, damage, or upgrades.
 
-When another keeper is playing with you, open **Pause → Dome Weapon IDs** to turn the mod visuals on or off for your game. The menu item is hidden when you play alone. Uncheck **Show player tags** to hide portraits and name tags without turning off colors. The panel lists each connected player’s name and weapon color. Click a swatch to change that player slot’s color; **Reset colors** restores the original palette. Tag visibility and color choices are saved on your client and don’t affect anyone else.
+Open **Pause → Dome Weapon IDs** at any point during a run and select the swatch beside your name. Your color follows you between stations.
+
+- **Presets** are the default. Pick from 24 colors, including Black, Cyan and Amber. The first column shows the eight slot defaults, starting with **Hot Pink** for Player 1 and **Blue** for Player 2. Use the arrow keys or D-pad to move, confirm to apply, or press Back to cancel. A check mark and outline show the selected preset.
+- **Use full color picker** opens the original editor when you select a swatch. This preference is saved locally. Switching modes keeps your color, even if it doesn't match a preset.
+
+**Solo play** uses the same saved color for your player slot as hosting co-op. **Reset my color** restores just your slot and leaves the other saved colors intact.
+
+**In co-op**, your choice is shared when you select a preset or release the full picker. Players who join later receive the current palette.
+
+Each active Keeper has a unique RGB color. Dimmed presets show the name of the player using that color. Hover over a shortened name to see it in full. The color becomes available when that player changes color or leaves. The full picker also rejects duplicates. If a saved color is taken when someone joins, the host assigns an unused default to the joining Keeper. A personal reset is available when the player's default is free.
+
+- **The host** can change any player’s color or use **Reset all colors** to restore the default palette.
+- **Other players** can change their own color or use **Reset my color**. In split-screen, the player who opened the pause menu controls their own swatch. The host’s primary local Keeper can edit all swatches.
+
+The host saves the shared colors by player slot, including changes guests make. Joining another host leaves your own saved palette intact. Everyone should use the same mod version.
+
+**Match Keeper colors to weapons** is on by default. Turn it off to keep the original suits and portraits. **Show player tags in multiplayer** controls the portraits and name tags described below. Playing solo leaves this preference unchanged. These switches and **Enable Dome Weapon IDs** affect only your screen.
 
 | Dome weapon | What to look for |
 | --- | --- |
@@ -29,13 +45,21 @@ Place this checkout at `DomeKeeper-ModTools/mods/DomeKeeper-DomeWeaponIDs/`. Run
 Run these commands from the ModTools root:
 
 ```sh
+make preview MOD=DomeKeeper-DomeWeaponIDs COUNT=1
 make preview MOD=DomeKeeper-DomeWeaponIDs COUNT=2 -- WEAPON=tesla
+make smoke MOD=DomeKeeper-DomeWeaponIDs SMOKE=solo
 make smoke MOD=DomeKeeper-DomeWeaponIDs -- WEAPON=artillery
+make smoke MOD=DomeKeeper-DomeWeaponIDs MOD_ARGS="--rendered --keepers infiltrator beastmaster"
+make smoke MOD=DomeKeeper-DomeWeaponIDs SMOKE=lan MOD_ARGS="--players 4"
 make test MOD=DomeKeeper-DomeWeaponIDs
 make package MOD=DomeKeeper-DomeWeaponIDs
 ```
 
-Use `WEAPON=laser` (default), `sword`, `tesla`, `artillery`, or `turrets`. Preview equips both stations without affecting normal gameplay. Put one keeper at each station, then swap and check that the cues follow the operators. Use `MOD_ARGS='--weapon tesla'` if you prefer a flag.
+Use `COUNT=1` for a solo preview or `COUNT=2`, `3` or `4` for split-screen. The default is two players. Solo starts with one weapon. Split-screen equips both stations so you can swap operators and check their colors.
+
+Choose `WEAPON=laser` (default), `sword`, `tesla`, `artillery`, or `turrets`. You can also pass a specific Keeper and weapon together, for example `make preview COUNT=1 MOD_ARGS="--keepers assessor --weapon tesla"` from the mod checkout.
+
+The solo test checks preset navigation, cancellation, selection marks and saved picker preferences. The rendered test samples both Keeper suits and captures the settings panel and preset grid. The LAN test starts a host and a guest on the same machine and checks mixed picker modes, initial colors, edit permissions, host overrides and resets. With four players, each peer gets a second local controller.
 
 ## Steam Workshop
 

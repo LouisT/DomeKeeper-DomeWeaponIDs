@@ -53,4 +53,5 @@ func show_operator(display_name: String, portrait: Texture2D, portrait_material:
 # Align the scaled tag to an anchor by its center or bottom edge
 func follow(anchor: Vector2, centered := false) -> void:
 	var extent := size * scale
+	# Center Tesla tags on the reticle and align other tags above the mount
 	global_position = anchor - Vector2(extent.x * 0.5, extent.y * (0.5 if centered else 1.0))
